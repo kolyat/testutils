@@ -91,6 +91,9 @@ function decrypt_ccdecrypt() {
 
 
 function decrypt_gpg() {
+  result_dir=$in-results-gpg
+  mkdir -p ./$result_dir
+
   for cipher in \
     3DES \
     AES \
@@ -115,7 +118,7 @@ function decrypt_gpg() {
       echo
       printf "= = = = = = = = = %s + %s\n" $cipher $digest
       gpg --digest-algo $digest --cipher-algo $cipher --passphrase $phrase \
-          -o $in-$cipher-$digest --decrypt $in
+          -o ./$result_dir/$in-$cipher-$digest --decrypt $in
     done
   done
 
@@ -126,9 +129,12 @@ function decrypt_gpg() {
 
 function decrypt_openssl() {
   pass=pass:$phrase
+  result_dir=$in-results-openssl
+
+  mkdir -p ./$result_dir
 
   printf "default : "
-  openssl enc -d -pass $pass -in $in -out $in-default
+  openssl enc -d -pass $pass -in $in -out ./$result_dir/$in-default
   echo $?
   for cipher in \
     -aes-128-cbc \
@@ -268,10 +274,71 @@ function decrypt_openssl() {
     -seed-cbc \
     -seed-cfb \
     -seed-ecb \
-    -seed-ofb
+    -seed-ofb \
+    -gost89 \
+    -gost89-cbc \
+    -gost89-cnt \
+    -gost89-cnt-12 \
+    -kuznyechik-cbc \
+    -kuznyechik-cfb \
+    -kuznyechik-ctr \
+    -kuznyechik-ctr-acpkm \
+    -kuznyechik-ctr-acpkm-omac \
+    -kuznyechik-ecb \
+    -kuznyechik-kexp15 \
+    -kuznyechik-ofb \
+    -kuznyechik-mgm \
+    -magma-cbc \
+    -magma-ctr \
+    -magma-ctr-acpkm \
+    -magma-ctr-acpkm-omac \
+    -magma-ecb \
+    -magma-kexp15 \
+    -magma-mgm
   do
-    printf "%-25s : " $cipher
-    openssl enc $cipher -d -pass $pass -in $in -out $in$cipher -pbkdf2
+    for digest in \
+      blake2b512 \
+      blake2s256 \
+      md4 \
+      md5 \
+      md5-sha1 \
+      ripemd \
+      ripemd160 \
+      rmd160 \
+      sha1 \
+      sha224 \
+      sha256 \
+      sha3-224 \
+      sha3-256 \
+      sha3-384 \
+      sha3-512 \
+      sha384 \
+      sha512 \
+      sha512-224 \
+      sha512-256 \
+      shake128 \
+      shake256 \
+      sm3 \
+      ssl3-md5 \
+      ssl3-sha1 \
+      whirlpool \
+      gost-mac \
+      gost-mac-12 \
+      kuznyechik-ctr-acpkm \
+      kuznyechik-ctr-acpkm-omac \
+      kuznyechik-mac \
+      magma-ctr-acpkm-omac \
+      magma-mac \
+      md_gost12_256 \
+      md_gost12_512 \
+      md_gost94 \
+      streebog256 \
+      streebog512
+    do
+      printf "%-27s + %-27s: " $cipher $digest
+      openssl enc $cipher -d -md $digest -pass $pass \
+              -in $in -out ./$result_dir/$in$cipher-$digest -base64 # -pbkdf2
+    done
   done
 
   echo
